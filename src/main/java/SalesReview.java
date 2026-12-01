@@ -1,81 +1,86 @@
+package src.main.java;
+
 import java.util.List;
 import java.util.Locale;
 
 public class SalesReview {
 
-    public static class Sale {
-        public String n;
-        public double p;
-        public int q;
+  private static final int MINIMUM_UNITS_FOR_DISCOUNT = 10;
+  private static final double QUANTITY_DISCOUNT = 0.90;
+  private static final double VIP_DISCOUNT = 0.95;
 
-        public Sale(String a, double b, int c) {
-            n = a;
-            p = b;
-            q = c;
-        }
+  public static class Sale {
+
+    private final String productName;
+    private final double unitPrice;
+    private final int quantity;
+
+    public Sale(String productName, double unitPrice, int quantity) {
+      this.productName = productName;
+      this.unitPrice = unitPrice;
+      this.quantity = quantity;
     }
 
-    public double calc(List<Sale> l, boolean v) {
-        double t = 0;
-        int n = 0;
-
-        for (Sale s : l) {
-            t += s.p * s.q;
-            n += s.q;
-        }
-
-        if (n >= 10) {
-            t = t * 0.90;
-        }
-
-        if (v) {
-            t = t * 0.95;
-        }
-
-        return t;
+    public String getProductName() {
+      return productName;
     }
 
-    public void show(List<Sale> l, boolean v) {
-        double t = 0;
-        int n = 0;
-
-        // Iterate through sales
-        for (Sale s : l) {
-            t += s.p * s.q;
-            n += s.q;
-            System.out.println(
-                s.n + ": " + (s.p * s.q)
-            );
-        }
-
-        double x = t;
-
-        // Apply discounts
-        if (n >= 10) {
-            x = x * 0.90;
-        }
-
-        if (v) {
-            x = x * 0.95;
-        }
-
-        System.out.printf(
-            Locale.US, "Subtotal: %.2f%n", t
-        );
-
-        System.out.printf(
-            Locale.US, "Total: %.2f%n", x
-        );
+    public double getUnitPrice() {
+      return unitPrice;
     }
 
-    public static void main(String[] args) {
-        SalesReview r = new SalesReview();
-
-        List<Sale> l = List.of(
-            new Sale("Mouse", 20, 3),
-            new Sale("Keyboard", 50, 7)
-        );
-
-        r.show(l, true);
+    public int getQuantity() {
+      return quantity;
     }
+  }
+
+  private record SaleSummary(double subtotal, int totalUnits, double finalTotal) {}
+
+  private SaleSummary calculateSummary(List<Sale> sales, boolean isVip) {
+    double subtotal = 0;
+    int totalUnits = 0;
+
+    for (Sale sale : sales) {
+      subtotal += sale.getUnitPrice() * sale.getQuantity();
+      totalUnits += sale.getQuantity();
+    }
+
+    double finalTotal = subtotal;
+
+    if (totalUnits >= MINIMUM_UNITS_FOR_DISCOUNT) {
+      finalTotal *= QUANTITY_DISCOUNT;
+    }
+
+    if (isVip) {
+      finalTotal *= VIP_DISCOUNT;
+    }
+
+    return new SaleSummary(subtotal, totalUnits, finalTotal);
+  }
+
+  public double calc(List<Sale> sales, boolean isVip) {
+    return calculateSummary(sales, isVip).finalTotal();
+  }
+
+  public void displaySalesSummary(List<Sale> sales, boolean isVip) {
+    SaleSummary summary = calculateSummary(sales, isVip);
+
+    for (Sale sale : sales) {
+      double productTotal = sale.getUnitPrice() * sale.getQuantity();
+
+      System.out.println(sale.getProductName() + ": " + productTotal);
+    }
+
+    System.out.printf(Locale.US, "Subtotal: %.2f%n", summary.subtotal());
+
+    System.out.printf(Locale.US, "Total: %.2f%n", summary.finalTotal());
+  }
+
+  public static void main(String[] args) {
+    SalesReview salesReview = new SalesReview();
+
+    List<Sale> sales = List.of(new Sale("Mouse", 20, 3), new Sale("Keyboard", 50, 7));
+
+    salesReview.displaySalesSummary(sales, true);
+  }
 }
